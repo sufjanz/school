@@ -102,6 +102,16 @@ h1{font-size:17px;font-weight:600;letter-spacing:0}
 .strip{padding-top:16px}
 .ev{margin:0;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;padding:12px 16px}
 .ev.exam{padding-left:22px}
+.row{min-height:76px}
+.sem{width:84px}
+.sa{text-align:center;font-size:12px;line-height:14px;margin-top:2px;color:var(--mu);font-variant-numeric:tabular-nums}
+.av{width:52px;font-weight:700;font-size:22px}
+.lh .av{font-weight:400;font-size:12px}
+.slot.g1,.pick.g1{background:#000;color:#F4F4F5}
+.slot.g2,.pick.g2{background:#C62828;color:#fff}
+.slot.g3,.pick.g3{background:#E8890C;color:#0B0B0C}
+.slot.g4,.pick.g4{background:#A4C639;color:#0B0B0C}
+.slot.g5,.pick.g5{background:#1F8A3E;color:#fff}
 @media (prefers-reduced-motion:reduce){#sheet,#scrim{transition:none}}
 </style>
 </head>
@@ -185,17 +195,20 @@ async function load(){
 /* ---------- helpers ---------- */
 const sub=id=>S.subjects.find(s=>s.id===id);
 const subName=id=>{const s=sub(id);return s?s.name:''};
-const avg=s=>{const g=[].concat(s.s1,s.s2).filter(x=>x>0);return g.length?(g.reduce((a,b)=>a+b,0)/g.length).toFixed(2):'–'};
+const sa=a=>{const g=a.filter(x=>x>0);return g.length?g.reduce((p,c)=>p+c,0)/g.length:null};
+const fm=n=>n==null?'–':String(Math.round(n*100)/100);
+const avgN=s=>{const a=[sa(s.s1),sa(s.s2)].filter(x=>x!=null);return a.length?a.reduce((p,c)=>p+c,0)/a.length:null};
 
 /* ---------- grades ---------- */
-const slot=(s,n,i)=>{const g=s['s'+n][i];return '<button class="slot'+(g&&g<=2?' low':'')+(g?'':' e')+'" data-act="slot" data-id="'+s.id+'" data-n="'+n+'" data-i="'+i+'" aria-label="Semester '+n+' grade '+(i+1)+'">'+(g||'–')+'</button>'};
+const slot=(s,n,i)=>{const g=s['s'+n][i];return '<button class="slot'+(g&&g<=2?' low':'')+(g?' g'+g:' e')+'" data-act="slot" data-id="'+s.id+'" data-n="'+n+'" data-i="'+i+'" aria-label="Semester '+n+' grade '+(i+1)+'">'+(g||'–')+'</button>'};
 function rGrades(){
   const all=[].concat.apply([],S.subjects.map(x=>[].concat(x.s1,x.s2))).filter(x=>x>0);
-  const av=S.subjects.map(x=>parseFloat(avg(x))).filter(x=>x>0);
+  const av=S.subjects.map(avgN).filter(x=>x!=null);
   const ov=av.length?(av.reduce((a,b)=>a+b,0)/av.length).toFixed(2):'–',low=all.filter(x=>x<=2).length;
   $('#hero1').innerHTML='<div class="big">'+ov+'</div><div class="hs"><span>Overall average</span><b>'+all.length+' grades</b><span class="'+(low?'lw':'')+'">'+low+' below 3</span></div>';
+  const sem=(x,n)=>'<div class="sem"><div class="sp">'+slot(x,n,0)+slot(x,n,1)+'</div><div class="sa">'+fm(sa(x['s'+n]))+'</div></div>';
   $('#list').innerHTML=(S.subjects.length?'<div class="lh"><span>Subject</span><span class="sp">S1</span><span class="sp">S2</span><span class="av">Avg</span></div>':'')+
-    S.subjects.map(x=>'<section class="row"><button class="nm" data-act="subj" data-id="'+x.id+'">'+esc(x.name)+'</button><div class="sp">'+slot(x,1,0)+slot(x,1,1)+'</div><div class="sp">'+slot(x,2,0)+slot(x,2,1)+'</div><div class="av">'+avg(x)+'</div></section>').join('')||'<p class="empty">No subjects yet. Tap + Subject.</p>';
+    S.subjects.map(x=>'<section class="row"><button class="nm" data-act="subj" data-id="'+x.id+'">'+esc(x.name)+'</button>'+sem(x,1)+sem(x,2)+'<div class="av">'+fm(avgN(x))+'</div></section>').join('')||'<p class="empty">No subjects yet. Tap + Subject.</p>';
 }
 function openSheet(html){$('#sheet').innerHTML=html;$('#scrim').classList.add('open');$('#sheet').classList.add('open')}
 function closeSheet(){$('#scrim').classList.remove('open');$('#sheet').classList.remove('open');sheet=null;form=null;if(document.activeElement)document.activeElement.blur()}
@@ -203,7 +216,7 @@ function slotSheet(){
   const s=sub(sheet.id);if(!s)return closeSheet();
   const g=s['s'+sheet.n][sheet.i];
   openSheet('<div class="grab"></div><h2>'+esc(s.name)+'</h2><p class="sub">Semester '+sheet.n+', grade '+(sheet.i+1)+'</p><div class="picks">'+
-    [1,2,3,4,5].map(v=>'<button class="pick'+(g===v?' sel':'')+'" data-act="pick" data-v="'+v+'">'+v+'</button>').join('')+'</div>'+
+    [1,2,3,4,5].map(v=>'<button class="pick g'+v+(g===v?' sel':'')+'" data-act="pick" data-v="'+v+'">'+v+'</button>').join('')+'</div>'+
     (g&&g<=2?'<button class="btn pri" data-act="fix">Fix at board</button>':'')+
     '<button class="btn sec" data-act="clear">Clear</button>');
 }
